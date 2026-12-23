@@ -4,11 +4,13 @@ Use the [Brain Python SDK](https://brain.new/docs/sdk.html) to give a LangChain 
 
 ## Install
 
-Use Python 3.12 or newer in a virtual environment. The package is named `langchain-brain-new`. To install this version from the repository, run the following command.
+Install [langchain-brain-new from PyPI](https://pypi.org/project/langchain-brain-new/) in a fresh Python 3.12+ virtual environment.
 
 ```sh
-python -m pip install 'langchain-brain-new @ git+https://github.com/dakshbhatia/langchain-brain-new.git@v0.1.0'
+python -m pip install langchain-brain-new==0.1.0
 ```
+
+The middleware reads from a Brain store you supply. Keep the signed-in user and project on the server. The [tests](https://github.com/dakshbhatia/langchain-brain-new/blob/v0.1.0/tests/test_middleware.py) use a temporary store and a scripted model, so they run without an API key.
 
 ## Use with an authorized text request
 
