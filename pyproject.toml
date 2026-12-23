@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "langchain-brain-new"
+version = "0.1.0"
+description = "LangChain middleware for cited, per-user agent memory across sessions and tool calls with brain-new."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["langchain", "agent-memory", "middleware", "citations"]
+dependencies = ["brain-new>=0.4.32,<0.5", "langchain>=1.7.1,<2", "langchain-core>=1,<2"]
+[project.urls]
+Documentation = "https://github.com/dakshbhatia/langchain-brain-new#readme"
+Source = "https://github.com/dakshbhatia/langchain-brain-new"
+Issues = "https://github.com/dakshbhatia/langchain-brain-new/issues"
+"Brain SDK" = "https://brain.new/docs/sdk.html"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/langchain_brain_new"]
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/README.md", "/LICENSE", "/pyproject.toml"]
