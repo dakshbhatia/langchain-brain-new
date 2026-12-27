@@ -9,7 +9,7 @@ from typing import Literal
 
 from brain import Brain
 from langchain.agents.middleware import AgentMiddleware, AgentState, ModelRequest
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -19,6 +19,32 @@ class MemoryTurn:
     _user: str
     _question: str
     _quotes: tuple[str, ...]
+
+
+def _thinking(block: object, anthropic: bool) -> bool:
+    if not isinstance(block, dict):
+        return False
+    # ChatAnthropic returns native blocks or LangChain v1 content blocks.
+    if anthropic and block.get("type") == "reasoning":
+        return True
+    if anthropic and block.get("type") == "non_standard":
+        block = block.get("value")
+    return isinstance(block, dict) and block.get("type") in ("thinking", "redacted_thinking")
+
+
+def _finished_turns(history: list[AnyMessage]) -> list[AnyMessage]:
+    """The graph omits the quotes Claude saw. Its earlier thinking cannot follow a new prefix."""
+    result = []
+    for message in history:
+        if isinstance(message, AIMessage) and isinstance(message.content, list):
+            anthropic = message.response_metadata.get("model_provider") == "anthropic"
+            kept = [part for part in message.content if not _thinking(part, anthropic)]
+            if len(kept) != len(message.content):
+                if not kept and not message.tool_calls:
+                    continue
+                message = message.model_copy(update={"content": kept})
+        result.append(message)
+    return result
 
 
 class BrainMemoryMiddleware(AgentMiddleware[AgentState, MemoryTurn]):
@@ -53,14 +79,19 @@ class BrainMemoryMiddleware(AgentMiddleware[AgentState, MemoryTurn]):
         turn = request.runtime.context
         if not isinstance(turn, MemoryTurn) or turn._owner is not self._owner:
             raise PermissionError("Prepare a fresh turn for this application")
-        latest = next((m for m in reversed(request.messages) if isinstance(m, HumanMessage)), None)
-        if latest is None or latest.content != turn._question:
+        messages = request.messages
+        latest = next((i for i in reversed(range(len(messages))) if isinstance(messages[i], HumanMessage)), None)
+        if latest is None or messages[latest].content != turn._question:
             raise PermissionError("The current question differs from the prepared turn")
         self._check(turn._user, "send")
-        if not turn._quotes:
-            return request
-        data = HumanMessage(content=json.dumps({"saved_quotes": turn._quotes}))
-        return request.override(messages=[data, *request.messages])
+        # A quiet read can follow a turn with quotes. Keep the current turn,
+        # including all its tool calls, exactly as the model produced it.
+        if latest and getattr(request.model, "_llm_type", None) == "anthropic-chat":
+            messages = _finished_turns(messages[:latest]) + messages[latest:]
+        if turn._quotes:
+            data = HumanMessage(content=json.dumps({"saved_quotes": turn._quotes}))
+            messages = [data, *messages]
+        return request if messages is request.messages else request.override(messages=messages)
 
     def wrap_model_call(self, request, handler):
         return handler(self._request(request))
