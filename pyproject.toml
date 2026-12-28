@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "langchain-brain-new"
-version = "0.1.2"
+version = "0.1.3"
 description = "Give LangChain agents memory across chats. Cite the original message and check permission before each model request, even after a tool call."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -13,6 +13,7 @@ license-files = ["LICENSE"]
 keywords = ["langchain", "agent-memory", "middleware", "citations"]
 dependencies = ["brain-new>=0.4.41,<0.6", "langchain>=1.7.1,<2", "langchain-core>=1,<2"]
 [project.urls]
+Homepage = "https://brain.new/?utm_source=pypi&utm_medium=referral&utm_campaign=agents&utm_content=listing&utm_term=python"
 Documentation = "https://github.com/dakshbhatia/langchain-brain-new#readme"
 Source = "https://github.com/dakshbhatia/langchain-brain-new"
 Issues = "https://github.com/dakshbhatia/langchain-brain-new/issues"

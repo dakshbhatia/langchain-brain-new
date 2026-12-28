@@ -13,7 +13,7 @@ The agent gets that line before it checks the menu and again when the menu comes
 Install [langchain-brain-new](https://pypi.org/project/langchain-brain-new/) in a fresh Python 3.12+ virtual environment for LangChain 1.x.
 
 ```sh
-python -m pip install langchain-brain-new==0.1.2
+python -m pip install langchain-brain-new==0.1.3
 ```
 
 The middleware is read-only. It searches messages your app has already saved with the [Brain Python SDK](https://brain.new/docs/sdk.html). To try the coffee example without an API key, [run the tests locally](https://github.com/dakshbhatia/langchain-brain-new#verify-locally).
