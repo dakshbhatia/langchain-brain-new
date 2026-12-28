@@ -13,7 +13,7 @@ The agent gets that line before it checks the menu and again when the menu comes
 Install [langchain-brain-new](https://pypi.org/project/langchain-brain-new/) in a fresh Python 3.12+ virtual environment for LangChain 1.x.
 
 ```sh
-python -m pip install langchain-brain-new==0.1.1
+python -m pip install langchain-brain-new==0.1.2
 ```
 
 The middleware is read-only. It searches messages your app has already saved with the [Brain Python SDK](https://brain.new/docs/sdk.html). To try the coffee example without an API key, [run the tests locally](https://github.com/dakshbhatia/langchain-brain-new#verify-locally).
@@ -65,7 +65,7 @@ When Brain finds a match, it adds a JSON human message containing `saved_quotes`
 
 ### Continuing a Claude chat
 
-With `ChatAnthropic`, changing quotes between turns could trigger `Invalid signature in thinking block`. Version 0.1.1 omits earlier turns’ thinking from the outgoing request. The graph keeps the original messages. Pass the same prepared context through a tool call so Claude sees the same quotes and current thinking at each step. Call `prepare` again for the next user message.
+With `ChatAnthropic`, changing quotes between turns could trigger `Invalid signature in thinking block`. Since 0.1.1, Brain omits earlier turns’ thinking from the outgoing request. The graph keeps the original messages. Pass the same prepared context through a tool call so Claude sees the same quotes and current thinking at each step. Call `prepare` again for the next user message.
 
 ## Verify locally
 
