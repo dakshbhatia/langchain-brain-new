@@ -1,19 +1,23 @@
 # Brain memory for LangChain agents
 
-Brain lets a LangChain agent use a message from an earlier chat and show the user where it came from.
+> Deliver the walnut desk to Harbour Lane. Ring twice.
+>
+> Mill Road instead.
 
-A customer asks, “Is my usual coffee on the menu?” The menu answers half the question. The customer answered the other half in an earlier chat.
+The driver needs two words from each message. **Mill Road. Ring twice.**
 
-> My usual coffee is an iced oat latte.
+Brain lets a LangChain agent use a message from an earlier chat, even after
+a tool call. Your app gets a citation that opens the customer’s original words.
 
-The agent gets that line before it checks the menu and again when the menu comes back. Your app gets a citation that opens the original message. If your app reports that the customer withdrew permission during the lookup, Brain stops the next model request.
+The middleware passes along matching quotes. For a change like this one,
+[check which message corrects the other](https://github.com/dakshbhatia/langchain-brain-new#check-a-correction) before using the address.
 
 ## Install
 
 Install [langchain-brain-new](https://pypi.org/project/langchain-brain-new/) in a fresh Python 3.12+ virtual environment for LangChain 1.x.
 
 ```sh
-python -m pip install langchain-brain-new==0.1.3
+python -m pip install langchain-brain-new==0.1.4
 ```
 
 The middleware is read-only. It searches messages your app has already saved with the [Brain Python SDK](https://brain.new/docs/sdk.html). To try the coffee example without an API key, [run the tests locally](https://github.com/dakshbhatia/langchain-brain-new#verify-locally).
@@ -51,9 +55,26 @@ Pass a plain text question. For async calls, await `memory.aprepare` and `agent.
 
 ## Open the original message
 
-The citations identify the messages Brain found. They stay outside the graph. After checking the reader's access, open a match with `citations[0].open()["original"]["text"]`. In the example, that gives you the customer's words about the latte. A different user with no saved order gets an empty tuple.
+The citations identify the messages Brain found. They stay outside the graph. After checking the reader's access, open a match with `citations[0].open()["original"]["text"]`. In the coffee test, that gives you the customer's words about the latte. A different user with no saved order gets an empty tuple.
 
 To save the new exchange, have your app [write it once after the final answer](https://brain.new/docs/sdk.html#any-other-model-call), with separate permission to keep it. Leave the model unwrapped to avoid a second read or save.
+
+## Check a correction
+
+The customer changed the address without mentioning the desk again. To link
+the change to the order, save the new message with `replaces` set to the
+original message’s `version`. Keep the same user and project.
+
+The middleware’s `saved_quotes` contain only the quoted words. To see the link,
+use the [Brain Python SDK](https://brain.new/docs/sdk.html) directly after checking read access.
+
+```python
+question = "Where should the walnut desk go? What should the driver do at the door?"
+result = store.recall(question, user=user_id, include_declarations=True)
+```
+
+For these two messages, `result.text` marks the second one `[corrects line 1]`.
+Check permission before sending any context to the model.
 
 ## What reaches the model
 
