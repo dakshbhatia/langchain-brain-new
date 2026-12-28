@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "langchain-brain-new"
 version = "0.1.1"
-description = "LangChain middleware for cited, per-user agent memory across sessions and tool calls with brain-new."
+description = "Give LangChain agents memory across chats. Cite the original message and check permission before each model request, even after a tool call."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

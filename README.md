@@ -1,20 +1,33 @@
-# Cited memory for LangChain
+# Brain memory for LangChain agents
 
-Use the [Brain Python SDK](https://brain.new/docs/sdk.html) to give a LangChain 1.x agent selected quotes from another session. It checks permission before the read and again before every model request, including the one that follows a tool result. It never writes a turn.
+Brain lets a LangChain agent use a message from an earlier chat and show the user where it came from.
+
+A customer asks, “Is my usual coffee on the menu?” The menu answers half the question. The customer answered the other half in an earlier chat.
+
+> My usual coffee is an iced oat latte.
+
+The agent gets that line before it checks the menu and again when the menu comes back. Your app gets a citation that opens the original message. If your app reports that the customer withdrew permission during the lookup, Brain stops the next model request.
 
 ## Install
 
-Install [langchain-brain-new from PyPI](https://pypi.org/project/langchain-brain-new/) in a fresh Python 3.12+ virtual environment.
+Install [langchain-brain-new](https://pypi.org/project/langchain-brain-new/) in a fresh Python 3.12+ virtual environment for LangChain 1.x.
 
 ```sh
 python -m pip install langchain-brain-new==0.1.1
 ```
 
-The middleware reads from a Brain store you supply. Keep the signed-in user and project on the server. The [tests](https://github.com/dakshbhatia/langchain-brain-new/blob/d9fa04bb01f4ebaab3e3dc1a150c53722d064e79/tests/test_middleware.py) use a temporary store and a scripted model, so they run without an API key.
+The middleware is read-only. It searches messages your app has already saved with the [Brain Python SDK](https://brain.new/docs/sdk.html). To try the coffee example without an API key, [run the tests locally](https://github.com/dakshbhatia/langchain-brain-new#verify-locally).
 
-## Use with an authorized text request
+## Add memory to an agent
 
-The server owns the project, user ID and thread. Make a fresh context per invocation. The callback must be synchronous, fast and thread safe. Check that the user still matches the authenticated request. Check the approved project, purpose and destination for each action. The check must return the boolean `True` to proceed.
+Choose the Brain store, project, user ID and thread on your server. Use the signed-in user's identity. Supply an `authorize(user_id, action)` callback that checks two permissions separately.
+
+| Action | When Brain asks | What to check |
+| --- | --- | --- |
+| `"read"` | Once per question | May this user read this project's messages for this purpose? |
+| `"send"` | Before every model request, including after a tool call | May those words go to this destination for this purpose? |
+
+Check the authenticated user, project, purpose and destination each time. The callback must be synchronous, fast and thread-safe. Only the boolean `True` allows the operation. A refusal or exception stops it. Revoking permission cannot take back words already sent.
 
 ```python
 from langchain.agents import create_agent
@@ -34,20 +47,33 @@ def run(store, model, tools, user_id, question, authorize):
     return answer, citations
 ```
 
-For async use, await `memory.aprepare` and `agent.ainvoke`. The callback receives the user ID and either `"read"` or `"send"`. A refusal or exception stops the operation. Revocation cannot undo earlier disclosures. Expose citation handles only to an authorized reader. Do not log the context, reuse it, serialize it for later jobs or accept it from a client.
+Pass a plain text question. For async calls, await `memory.aprepare` and `agent.ainvoke`.
 
-The middleware adds a JSON human message to the model request. It leaves the graph's message list alone. A remote provider or enabled tracer can still receive those words and the model can repeat them. Only use trusted tools and middleware. They can inspect runtime context. Authorize tools separately. Use a separate authorized checkpoint thread for each user. This version handles plain text user messages only. It does not manage handoffs, tracing, thread permissions, provider retention or saving.
+## Open the original message
 
-## Continuing a Claude chat
+The citations identify the messages Brain found. They stay outside the graph. After checking the reader's access, open a match with `citations[0].open()["original"]["text"]`. In the example, that gives you the customer's words about the latte. A different user with no saved order gets an empty tuple.
 
-With `ChatAnthropic`, changing the quotes between turns could cause `Invalid signature in thinking block`. Version 0.1.1 leaves earlier turns’ thinking out of the request it sends. The graph keeps its original messages. Pass the same prepared context through a tool call so Claude sees the same quotes and current thinking on each step. Call `prepare` again for the next user message.
+To save the new exchange, have your app [write it once after the final answer](https://brain.new/docs/sdk.html#any-other-model-call), with separate permission to keep it. Leave the model unwrapped to avoid a second read or save.
 
-## Check the result
+## What reaches the model
 
-Use a [local Brain store](https://brain.new/docs/sdk.html?tab=python&mode=local) for fictional test data. A match returns handles outside the graph. Open an authorized citation with `citations[0].open()["original"]["text"]` when present. A new user with no matches receives an empty tuple. Check the [tool-loop tests](https://github.com/dakshbhatia/langchain-brain-new/blob/d9fa04bb01f4ebaab3e3dc1a150c53722d064e79/tests/test_middleware.py) for both cases and for withdrawal of permission during a tool call.
+When Brain finds a match, it adds a JSON human message containing `saved_quotes` to each model request for that turn. The graph's message list stays unchanged. A remote provider or enabled tracer can receive the words, and the model can repeat them.
 
-For an app that also saves turns, keep a single application-owned write after a complete answer and independent permission to retain it. [See the explicit read and write example](https://brain.new/docs/sdk.html#any-other-model-call). Leave the model unwrapped to avoid a second read or save.
+- Prepare fresh context on the server for each question. Never accept context from a client, log it, reuse it for another turn or serialize it for a later job.
+- Use a separate, authorized checkpoint thread per user. Only use trusted tools and middleware, since they can inspect runtime context. Authorize tools separately.
+- Your app manages handoffs, tracing, thread access, provider retention and saving. This middleware supports plain text user messages only.
+
+### Continuing a Claude chat
+
+With `ChatAnthropic`, changing quotes between turns could trigger `Invalid signature in thinking block`. Version 0.1.1 omits earlier turns’ thinking from the outgoing request. The graph keeps the original messages. Pass the same prepared context through a tool call so Claude sees the same quotes and current thinking at each step. Call `prepare` again for the next user message.
 
 ## Verify locally
 
-In a fresh Python 3.12+ environment, install this directory with `python -m pip install .` and run `python -B -m unittest discover -s tests -v`. The tests use a temporary local store, fictional orders and scripted models.
+From a checkout of [this repository](https://github.com/dakshbhatia/langchain-brain-new), run the following in a fresh Python 3.12+ environment.
+
+```sh
+python -m pip install .
+python -B -m unittest discover -s tests -v
+```
+
+The [coffee tests](https://github.com/dakshbhatia/langchain-brain-new/blob/d9fa04bb01f4ebaab3e3dc1a150c53722d064e79/tests/test_middleware.py) use a temporary [local Brain store](https://brain.new/docs/sdk.html?tab=python&mode=local), fictional orders and a scripted model. They check both model requests, open the citation, switch users and withdraw permission during a tool call.
