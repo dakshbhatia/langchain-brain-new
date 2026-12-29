@@ -1,13 +1,23 @@
 # Brain memory for LangChain agents
 
+Brain gives AI agents memory across chats.
+Watch a new chat find the right address and cite the message that changed it.
+
+```sh
+uv run https://brain.new/docs/langchain-memory.py
+```
+
+This standalone [Python demo](https://brain.new/docs/langchain-memory.py) runs locally with a scripted model and no API key. It does not set up your middleware. [Install middleware](#install). Use `uv` with Python 3.12+ on macOS, Linux or WSL 2.
+
+The demo edits the order. Now try a follow-up.
+
 > Deliver the walnut desk to Harbour Lane. Ring twice.
 >
 > Mill Road instead.
 
 The driver needs two words from each message. **Mill Road. Ring twice.**
 
-Brain lets a LangChain agent use a message from an earlier chat, even after
-a tool call. Your app gets a citation that opens the customer’s original words.
+The agent can still use the quotes after a tool call. Your app can open each citation to check the original words.
 
 The middleware passes along matching quotes. For a change like this one,
 [check which message corrects the other](https://github.com/dakshbhatia/langchain-brain-new#check-a-correction) before using the address.
