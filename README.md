@@ -20,7 +20,9 @@ Install [langchain-brain-new](https://pypi.org/project/langchain-brain-new/) in 
 python -m pip install langchain-brain-new==0.1.4
 ```
 
-The middleware is read-only. It searches messages your app has already saved with the [Brain Python SDK](https://brain.new/docs/sdk.html). To try the coffee example without an API key, [run the tests locally](https://github.com/dakshbhatia/langchain-brain-new#verify-locally).
+[Try the desk delivery](https://github.com/dakshbhatia/brain-agent-skills/tree/5195e64dd6c507f16e6363e6cce0100044e02ff6/examples/langchain-memory#run-locally) without an API key. The agent checks the roads. The test opens both messages to show why the driver should ring twice at Mill Road.
+
+The middleware is read-only. It searches messages your app has already saved with the [Brain Python SDK](https://brain.new/docs/sdk.html).
 
 ## Add memory to an agent
 
